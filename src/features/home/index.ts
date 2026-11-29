@@ -1,0 +1,6 @@
+export { HomeHero } from './HomeHero'
+export { PointIndex } from './PointIndex'
+export { FeaturedMissions } from './FeaturedMissions'
+export { LearningPath } from './LearningPath'
+export { ActivitiesPreview } from './ActivitiesPreview'
+export { ContributeBand } from './ContributeBand'
