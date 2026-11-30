@@ -1,0 +1,59 @@
+# Closes issues whose pull request has merged.
+#
+# GitHub normally closes an issue when a PR that says "Closes #N" merges. But PRs
+# here are merged by the auto-merge bot (the Actions token), and GitHub skips
+# that step for merges made by it. Without this, finished issues stay open and
+# the one-issue-per-person rule would block contributors from claiming the next.
+name: Close issues of merged pull requests
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: read
+
+concurrency:
+  group: close-merged-issues
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            // Only look at PRs merged in the last 3 hours: a few API calls per run, not one per issue.
+            const since = Date.now() - 3 * 60 * 60 * 1000;
+            const { data: prs } = await github.rest.pulls.list({
+              owner, repo, state: 'closed', sort: 'updated', direction: 'desc', per_page: 50,
+            });
+            for (const pr of prs) {
+              if (!pr.merged_at || new Date(pr.merged_at).getTime() < since) continue;
+              const res = await github.graphql(
+                `query($owner: String!, $repo: String!, $n: Int!) {
+                   repository(owner: $owner, name: $repo) {
+                     pullRequest(number: $n) { closingIssuesReferences(first: 10) { nodes { number state } } }
+                   }
+                 }`,
+                { owner, repo, n: pr.number },
+              );
+              for (const issue of res.repository.pullRequest.closingIssuesReferences.nodes) {
+                if (issue.state !== 'OPEN') continue;
+                await github.rest.issues.createComment({
+                  owner, repo, issue_number: issue.number,
+                  body: `Done in #${pr.number}. Nice work @${pr.user.login}! You're free to \`/claim\` another issue now.`,
+                });
+                try {
+                  await github.rest.issues.removeLabel({ owner, repo, issue_number: issue.number, name: 'status: claimed' });
+                } catch (e) { /* not there */ }
+                await github.rest.issues.update({
+                  owner, repo, issue_number: issue.number, state: 'closed', state_reason: 'completed',
+                });
+                core.info(`Closed #${issue.number} (merged in #${pr.number})`);
+              }
+            }

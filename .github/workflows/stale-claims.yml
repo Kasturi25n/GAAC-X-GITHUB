@@ -1,0 +1,62 @@
+# Releases claimed issues that went quiet, so nobody can sit on a task for the
+# whole event. Runs every hour. An issue is released when it has had no activity
+# for 3 hours and no open pull request mentions it.
+name: Release stale claims
+
+on:
+  schedule:
+    - cron: "15 * * * *"
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Release claims idle for at least this many hours"
+        required: false
+        default: "3"
+
+permissions:
+  issues: write
+  pull-requests: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          HOURS: ${{ github.event.inputs.hours || '3' }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const HOURS = Number(process.env.HOURS);
+            const cutoff = Date.now() - HOURS * 60 * 60 * 1000;
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', labels: 'status: claimed', per_page: 100,
+            });
+            const openPrs = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'open', per_page: 100,
+            });
+
+            for (const issue of issues) {
+              if (issue.pull_request) continue;
+              if (new Date(issue.updated_at).getTime() > cutoff) continue;
+
+              const ref = new RegExp(`#${issue.number}(?!\\d)`);
+              if (openPrs.some((pr) => ref.test(pr.body || '') || ref.test(pr.title))) continue;
+
+              const assignees = issue.assignees.map((a) => a.login);
+              if (assignees.length) {
+                await github.rest.issues.removeAssignees({ owner, repo, issue_number: issue.number, assignees });
+              }
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number: issue.number, name: 'status: claimed' });
+              } catch (e) { /* already gone */ }
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: issue.number,
+                body:
+                  `This issue had no activity for ${HOURS} hours and no open pull request, so it's been ` +
+                  `released for someone else.\n\n` +
+                  (assignees.length ? `@${assignees.join(', @')}, if you're still on it, comment \`/claim\` again. No penalty.` : ''),
+              });
+              core.info(`Released #${issue.number}`);
+            }

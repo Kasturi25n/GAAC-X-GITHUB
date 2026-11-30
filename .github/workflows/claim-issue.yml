@@ -1,0 +1,126 @@
+# Comment `/claim` on an issue to have it assigned to you, `/unclaim` to let it go.
+# No human needs to be online for this during the event.
+name: Claim an issue
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+# Serialise claims from the same person, so two quick /claim comments can't both
+# read "you have 0 issues" before either assignment lands.
+concurrency:
+  group: claim-${{ github.event.comment.user.login }}
+  cancel-in-progress: false
+
+jobs:
+  claim:
+    if: >
+      !github.event.issue.pull_request &&
+      (contains(github.event.comment.body, '/claim') ||
+       contains(github.event.comment.body, '/unclaim'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Assign or release the issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const user = context.payload.comment.user.login;
+            // Act only when some line of the comment is exactly /claim or /unclaim,
+            // so "Can I work on this?\n/claim" works but a sentence mentioning it doesn't.
+            const lines = context.payload.comment.body.split('\n').map((l) => l.trim().toLowerCase());
+            const command = lines.includes('/unclaim') ? '/unclaim' : lines.includes('/claim') ? '/claim' : null;
+            if (!command) return;
+            const issue = context.payload.issue;
+            const labels = issue.labels.map((l) => l.name);
+            const MAX_OPEN = 1;
+
+            const say = (text) =>
+              github.rest.issues.createComment({ owner, repo, issue_number, body: text });
+
+            if (issue.state !== 'open') {
+              await say(`@${user} this issue is already closed, so there is nothing to claim. Pick another open one.`);
+              return;
+            }
+
+            const assignees = issue.assignees.map((a) => a.login);
+
+            if (command === '/unclaim') {
+              if (!assignees.includes(user)) {
+                await say(`@${user} this issue isn't assigned to you, so there is nothing to release.`);
+                return;
+              }
+              await github.rest.issues.removeAssignees({ owner, repo, issue_number, assignees: [user] });
+              try {
+                await github.rest.issues.removeLabel({ owner, repo, issue_number, name: 'status: claimed' });
+              } catch (e) { /* label may already be gone */ }
+              await say(`@${user} has released this issue. It's open for anyone again.`);
+              return;
+            }
+
+            // --- /claim ---
+            if (assignees.includes(user)) {
+              await say(`@${user} you already have this one. Go for it.`);
+              return;
+            }
+            if (assignees.length > 0) {
+              await say(
+                `Sorry @${user}, @${assignees[0]} is already working on this one.\n\n` +
+                `Pick another open issue without the \`status: claimed\` label. If @${assignees[0]} goes ` +
+                `quiet for 3 hours without opening a pull request, this issue is released automatically.`
+              );
+              return;
+            }
+
+            const mine = await github.paginate(github.rest.issues.listForRepo, {
+              owner, repo, state: 'open', assignee: user, per_page: 100,
+            });
+            // An issue whose pull request already merged counts as finished, even if the
+            // close-merged-issues sweep hasn't closed it yet (bot merges don't auto-close issues).
+            const openIssues = [];
+            for (const i of mine.filter((x) => !x.pull_request)) {
+              const res = await github.graphql(
+                `query($owner: String!, $repo: String!, $n: Int!) {
+                   repository(owner: $owner, name: $repo) {
+                     issue(number: $n) { closedByPullRequestsReferences(first: 10, includeClosedPrs: true) { nodes { merged } } }
+                   }
+                 }`,
+                { owner, repo, n: i.number },
+              );
+              if (!res.repository.issue.closedByPullRequestsReferences.nodes.some((p) => p.merged)) openIssues.push(i);
+            }
+            if (openIssues.length >= MAX_OPEN) {
+              await say(
+                `@${user} you're already working on ${openIssues.map((i) => '#' + i.number).join(', ')}.\n\n` +
+                `It's one issue at a time here, so everyone gets a turn. Once your pull request for that one ` +
+                `merges (or you comment \`/unclaim\` on it), come back and claim this.`
+              );
+              return;
+            }
+
+            await github.rest.issues.addAssignees({ owner, repo, issue_number, assignees: [user] });
+            await github.rest.issues.addLabels({ owner, repo, issue_number, labels: ['status: claimed'] });
+
+            const prefix =
+              labels.includes('bug') ? 'fix' :
+              labels.includes('documentation') ? 'docs' :
+              labels.includes('area: science') ? 'content' :
+              labels.includes('area: accessibility') ? 'a11y' :
+              labels.includes('area: testing') ? 'test' : 'feat';
+
+            await say(
+              `Assigned to @${user}. It's yours.\n\n` +
+              `**Next steps**\n` +
+              `1. Fork this repo, then clone your fork and run \`npm install\`\n` +
+              `2. Make a branch: \`git switch -c ${prefix}-short-description\`\n` +
+              `3. Make the change. Check it with \`npm run dev\` and \`npm test\`\n` +
+              `4. Commit, push, and open a pull request with \`Closes #${issue_number}\` in the description\n\n` +
+              `When the checks on your pull request go green, it merges by itself.\n\n` +
+              `Heads up: if this issue has no activity for **3 hours** and there's no pull request for it, ` +
+              `it's released for someone else. Opening a draft pull request early, or commenting here, keeps it yours.\n\n` +
+              `Stuck? Comment here with what you tried. Changed your mind? Comment \`/unclaim\`. Both are completely fine.`
+            );
