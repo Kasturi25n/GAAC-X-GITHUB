@@ -1,0 +1,24 @@
+name: Science or content correction
+description: A fact, date, status or source on the site looks wrong or out of date.
+labels: ["area: science", "research"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: /missions/soho
+    validations:
+      required: true
+  - type: textarea
+    id: claim
+    attributes:
+      label: What does the site say, and what should it say?
+    validations:
+      required: true
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Links to primary sources (NASA, ESA, ISRO, NOAA, JPL, mission pages or papers) that you opened and read.
+    validations:
+      required: true

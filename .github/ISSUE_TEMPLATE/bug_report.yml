@@ -1,0 +1,31 @@
+name: Bug report
+description: Something on the site is broken or behaves oddly.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to /explore/L4
+        2. Switch to the 3D view
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 131 on Windows laptop, Safari on iPhone 15...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshot or console error
+      description: Optional. Drag an image in, or paste text from the browser console.

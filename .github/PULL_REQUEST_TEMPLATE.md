@@ -1,13 +1,21 @@
-## What and why
+Closes #
 
-<!-- What does this change, and why? Link related issues if any. -->
+<!-- Put the number of the issue you claimed after the #, e.g. "Closes #12". This links your PR to the issue. -->
+
+## What I changed
+
+<!-- One or two sentences, in your own words. -->
+
+## How I checked it
+
+<!-- What did you run or click? e.g. "npm test passed, opened /activities and played the quiz with only the keyboard". -->
 
 ## Checklist
 
-- [ ] `npm run lint && npm run typecheck && npm test` pass locally
-- [ ] Tests added or updated for changed behaviour
-- [ ] Accessible: keyboard works, focus visible, alt text / labels present, reduced motion respected
-- [ ] Scientific claims cite a reliable source (NASA, ESA, ISRO, NOAA, papers…) that I opened and checked; no invented dates or numbers
-- [ ] Any new image or asset has a reuse-compatible licence and is recorded in `docs/assets/mission-images.md` / `ASSETS.md`
-- [ ] Docs updated if setup, structure, schemas or references changed (incl. `docs/SCIENTIFIC_REFERENCES.md`)
-- [ ] Screenshot added for visual changes
+- [ ] The issue is assigned to me (I commented `/claim` on it)
+- [ ] `npm test` passes on my machine
+- [ ] I only changed what this issue asks for
+- [ ] Facts I added link to a source I actually opened (science issues only)
+- [ ] I added a screenshot below (visual changes only)
+
+<!-- When `build-and-test` and `gitleaks` go green, this PR merges by itself. Lint and type-check only give advice. -->

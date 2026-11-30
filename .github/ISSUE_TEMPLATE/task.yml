@@ -1,0 +1,38 @@
+name: Task (mentors only)
+description: Template mentors use to write a ready-to-claim task.
+labels: ["openorbit"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Mentors:** fill every section. If someone can't start without asking a question, the issue isn't ready.
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: What part of the site is this, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What to change
+      description: Name the files and functions. Avoid line numbers, they drift.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Done when
+      value: |
+        - [ ]
+        - [ ] `npm test` passes
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: How to check it
+      render: shell
+    validations:
+      required: true
