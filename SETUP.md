@@ -35,7 +35,7 @@ npm run typecheck    # tsc -b
 npm run lint         # oxlint (a few known warnings, no errors)
 ```
 
-Run all three before opening a pull request:
+Before opening a pull request, run at least `npm test`: CI blocks on tests and the build. Lint and type-check only give advice in CI, but running all three is good practice:
 
 ```bash
 npm run lint && npm run typecheck && npm test

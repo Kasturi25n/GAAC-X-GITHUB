@@ -6,6 +6,8 @@ Lagrange Point Explorer is an open-source, interactive web guide to the five Lag
 
 It is a project of the **OpenOrbit** initiative, a collaboration between GITAM Aero Astro and GitHub for a student open-source workshop.
 
+> **Here for OpenOrbit?** Pick an [open issue](https://github.com/g-aeroastro-c/GAAC-X-GITHUB/issues?q=is%3Aissue+is%3Aopen+-label%3A%22status%3A+claimed%22), comment `/claim`, and follow [CONTRIBUTING.md](CONTRIBUTING.md#the-short-version). Your pull request merges by itself once the tests and build pass.
+
 ## Goals
 
 - Explain Lagrange points clearly to beginners, without hiding the simplifications.
@@ -123,7 +125,13 @@ Image, font and icon credits are in [ASSETS.md](ASSETS.md).
 
 ## Contributing
 
-Contributions are welcome in content, frontend, accessibility, visualisation, testing and docs. Start with [CONTRIBUTING.md](CONTRIBUTING.md). In short: fork, create a branch, make one focused change, run `npm run lint && npm run typecheck && npm test`, and open a pull request with sources for any scientific content.
+Contributions are welcome in content, frontend, accessibility, visualisation, testing and docs. Start with [CONTRIBUTING.md](CONTRIBUTING.md). In short:
+
+1. Comment `/claim` on an open issue. A bot assigns it to you (one issue per person at a time).
+2. Fork, clone, `npm install`, and create a branch.
+3. Make the change, then run `npm test`.
+4. Open a pull request that says `Closes #<issue number>`.
+5. When the required checks (`build-and-test` and `gitleaks`) are green, it merges by itself. Lint and type-check only give advice.
 
 Screenshots of the app can be added to this README in a future contribution.
 

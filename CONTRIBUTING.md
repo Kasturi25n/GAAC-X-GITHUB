@@ -2,6 +2,22 @@
 
 Thanks for helping. This guide takes you from a fresh clone to a merged pull request. You do not need to be an astrophysicist or a React expert. Small, careful changes are the most welcome kind.
 
+## The short version
+
+1. **Pick an issue.** Open the [issues](https://github.com/g-aeroastro-c/GAAC-X-GITHUB/issues), choose one without the `status: claimed` label, and comment `/claim`. A bot assigns it to you. New to all this? Filter by `good first issue`.
+2. **Get the code:** fork, clone, `npm install`, and make a branch (step 1 below).
+3. **Make the change.** The issue says which files to touch and how to check your work.
+4. **Open a pull request** with `Closes #<issue number>` in the description.
+5. **Watch the checks.** Only `build-and-test` (tests and build) and `gitleaks` (no secrets) have to pass. When they're green, your pull request **merges by itself**. Brand-new GitHub accounts may first see "workflow awaiting approval". That's normal: a mentor clicks approve.
+
+Some rules that keep the event fair:
+
+- **One issue at a time.** Finish it, or comment `/unclaim`, before claiming another.
+- **Claims expire.** An issue with no activity for 3 hours and no open pull request is released for someone else. Open a draft pull request early, or comment on the issue, to keep it.
+- **Some pull requests wait for a person.** Changes to `.github/`, `package.json`, `package-lock.json`, `public/`, `supabase/` or `vercel.json`, and very large changes, are held for a mentor instead of auto-merging. That's normal, not a rejection.
+- **Conflicts?** If GitHub says your branch has conflicts, see [section 10](#10-if-your-pull-request-has-conflicts).
+- **Stuck?** Comment on your issue with what you tried. Asking is part of the work.
+
 ## 1. Get the code
 
 1. **Fork** [g-aeroastro-c/GAAC-X-GITHUB](https://github.com/g-aeroastro-c/GAAC-X-GITHUB) on GitHub.
@@ -58,7 +74,7 @@ These follow what the codebase already does.
   - Use `aria-pressed` for toggles, `role="status"` or `aria-live` for updates, and `role="alert"` for errors, as the existing code does.
   - Respect `prefers-reduced-motion`. Animations must not autoplay when it is set.
   - Keep text contrast at WCAG AA. Use `text-muted` and `text-accent-strong` rather than lighter shades.
-- Run `npm run lint` and `npm run typecheck` before pushing. The current lint warnings (`only-export-components`) are known and do not fail the build.
+- Run `npm run lint` and `npm run typecheck` before pushing. In CI they only give advice. The current lint warnings (`only-export-components`) are known.
 
 ## 3. Adding content
 
@@ -168,16 +184,56 @@ docs: clarify Supabase redirect URLs
 ## 8. Pull requests
 
 1. Sync with upstream first: `git fetch upstream && git rebase upstream/main`.
-2. Run `npm run lint && npm run typecheck && npm test` (and `npm run build` for larger changes).
-3. Push your branch and open a PR against `main`. The PR template has a short checklist.
+2. Run `npm test`. Running `npm run lint` and `npm run typecheck` too is good practice.
+3. Push your branch and open a PR against `main`. Fill in `Closes #<issue number>` at the top of the template.
 4. In the description, say **what** changed and **why**, link sources for any science, and add a screenshot for visual changes.
-5. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build. It must pass.
-6. Respond to review comments by pushing more commits to the same branch.
+5. CI (`.github/workflows/ci.yml`) runs two jobs:
+   - **`build-and-test`** runs the tests and builds the site. It must pass.
+   - **`gitleaks`** (in `secret-scan.yml`) checks that no keys or passwords were committed. It must pass too.
+
+   When both required checks are green, the PR merges by itself.
+   - **`advice`** runs lint and type-check. It shows suggestions but never blocks your PR.
+6. If a check is red, click **Details** to see why, fix it, and push again to the same branch. The PR updates by itself.
 
 ## 9. Updating documentation
 
 If your change affects setup, scripts, structure, content schemas or deployment, update the matching document in the same PR: [README.md](README.md), [SETUP.md](SETUP.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DEPLOYMENT.md](DEPLOYMENT.md), [ASSETS.md](ASSETS.md) or [docs/SCIENTIFIC_REFERENCES.md](docs/SCIENTIFIC_REFERENCES.md).
 
+## 10. If your pull request has conflicts
+
+Lots of people edit the same files during an event, so GitHub may say **"This branch has conflicts that must be resolved"**. It's normal and fixable:
+
+```bash
+git fetch upstream
+git merge upstream/main
+```
+
+Git marks each clash in the file like this:
+
+```
+<<<<<<< HEAD
+your version
+=======
+the version already on main
+>>>>>>> upstream/main
+```
+
+Edit the file so it keeps **both** changes where that makes sense (two new quiz questions, two mission ids in a list), and delete the three marker lines. Then:
+
+```bash
+npm test
+git add <the files you fixed>
+git commit -m "chore: merge main"
+git push
+```
+
+The pull request updates by itself. Stuck? Comment on your issue and a mentor will help.
+
 ## Where to help
 
-Good areas include scientific content, data, accessibility, visualisation, activities, UI/UX, testing, performance and documentation. The About page in the app lists these too.
+Every open issue is a ready-to-start task with the files to change and a "done when" checklist. Filter by label to find your fit:
+
+- **Level:** `difficulty: beginner`, `difficulty: intermediate`, `difficulty: advanced`
+- **Area:** `area: accessibility`, `area: science`, `area: visualization`, `area: activities`, `area: ui-ux`, `area: performance`, `area: progress`, `area: testing`, `area: tooling`, plus `documentation`
+
+Have an idea that isn't listed? Open an issue first, so a mentor can confirm before you spend time on it.
